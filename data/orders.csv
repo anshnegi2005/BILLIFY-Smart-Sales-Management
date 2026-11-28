@@ -1,0 +1,8 @@
+customer_id,customer_name,customer_city,order_date,product_name,category,brand,order_id,quantity,unit_price,cost_price,discount,total_amount
+1,ansh singh negi,Chandigarh,2026-11-16,iPhone 15,Electronics,Apple,1,1,60000.0,52000.0,20.0,48000.0
+2,sam,Mohali,2026-11-16,Washing Machine,Home Appliances,LG,2,3,25000.0,21000.0,20.0,60000.0
+3,rohan,Zirakpur,2026-11-10,Nike Shoes,Footwear,Nike,3,10,4000.0,2800.0,10.0,36000.0
+4,riya,Gurgaon,2026-11-03,Shirt,Clothing,Peter England,4,5,1800.0,1100.0,0.0,9000.0
+5,sammm ,Mohali,2026-11-24,Samsung S24,Electronics,Samsung,101,2,55000.0,47000.0,20.0,88000.0
+6,rohan,Zirakpur,2026-11-26,Hoodie,Clothing,Adidas,6,4,2200.0,1500.0,0.0,8800.0
+7,sam,Chandigarh,2026-11-28,iPhone 15,Electronics,Apple,7,1,60000.0,52000.0,20.0,48000.0
