@@ -1,0 +1,6 @@
+customer_id,customer_name,customer_city,order_date,product_name,category,brand,order_id,quantity,unit_price,cost_price,discount,total_amount
+1,ansh singh,Chandigarh,2026-11-28,Sony Headphones,Electronics,Sony,1,1,5000,3500,0,5000.0
+2,sam,Mohali,2026-11-28,T-Shirt,Clothing,Nike,2,1,1200,700,0,1200.0
+3,riya,Delhi,2026-11-26,iPhone 15,Electronics,Apple,3,1,60000,52000,20,48000.0
+4,rohan,Panchkula,2026-11-18,Microwave,Home Appliances,IFB,4,3,12000,9500,10,32400.0
+5,shivani,Chandigarh,2026-11-28,Washing Machine,Home Appliances,LG,5,2,25000,21000,20,40000.0
