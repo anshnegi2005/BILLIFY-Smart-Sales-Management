@@ -1,269 +1,183 @@
-from database.database import insert, fetch_record
+
+from database.database import insert, fetch_record, create_conn
 import streamlit as st
 import pandas as pd
-import numpy as np
-import seaborn as sns
-import matplotlib.pyplot as plt
+import plotly.express as px
 from pathlib import Path
 from datetime import date
 
+st.set_page_config(page_title="BILLIFY | Sales Management", page_icon="🧾", layout="wide")
 
-st.set_page_config(
-    page_title="BILLIFY | Sales Management",
-    page_icon="🧾",
-    layout="wide"
-)
+THEME = {
+    "theme.base": "light",
+    "theme.primaryColor": "#4F46E5",
+    "theme.backgroundColor": "#F5F5FB",
+    "theme.secondaryBackgroundColor": "#FFFFFF",
+    "theme.textColor": "#1E1B3A"
+}
+
+if any(st.get_option(k) != v for k, v in THEME.items()):
+    for k, v in THEME.items():
+        st._config.set_option(k, v)
+    st.rerun()
 
 DATA_PATH = Path("data/orders.csv")
-
 DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 columns = [
-    "customer_id",
-    "customer_name",
-    "customer_city",
-    "order_date",
-    "product_name",
-    "category",
-    "brand",
-    "order_id",
-    "quantity",
-    "unit_price",
-    "cost_price",
-    "discount",
-    "total_amount"
+    "customer_id", "customer_name", "customer_city", "order_date",
+    "product_name", "category", "brand", "order_id", "quantity",
+    "unit_price", "cost_price", "discount", "total_amount"
 ]
 
-products = {
+catalog = {
     "Electronics": {
-        "iPhone 15": {"brand": "Apple", "unit_price": 60000, "cost_price": 52000},
-        "Samsung S24": {"brand": "Samsung", "unit_price": 55000, "cost_price": 47000},
-        "Sony Headphones": {"brand": "Sony", "unit_price": 5000, "cost_price": 3500},
-        "Dell Laptop": {"brand": "Dell", "unit_price": 65000, "cost_price": 57000},
-        "iPad": {"brand": "Apple", "unit_price": 40000, "cost_price": 34000}
+        "iPhone 15": ("Apple", 60000, 52000),
+        "Samsung S24": ("Samsung", 55000, 47000),
+        "Sony Headphones": ("Sony", 5000, 3500),
+        "Dell Laptop": ("Dell", 65000, 57000),
+        "iPad": ("Apple", 40000, 34000)
     },
     "Clothing": {
-        "T-Shirt": {"brand": "Nike", "unit_price": 1200, "cost_price": 700},
-        "Jeans": {"brand": "Levis", "unit_price": 2500, "cost_price": 1600},
-        "Shirt": {"brand": "Peter England", "unit_price": 1800, "cost_price": 1100},
-        "Jacket": {"brand": "Zara", "unit_price": 3500, "cost_price": 2400},
-        "Hoodie": {"brand": "Adidas", "unit_price": 2200, "cost_price": 1500}
+        "T-Shirt": ("Nike", 1200, 700),
+        "Jeans": ("Levis", 2500, 1600),
+        "Shirt": ("Peter England", 1800, 1100),
+        "Jacket": ("Zara", 3500, 2400),
+        "Hoodie": ("Adidas", 2200, 1500)
     },
     "Footwear": {
-        "Nike Shoes": {"brand": "Nike", "unit_price": 4000, "cost_price": 2800},
-        "Adidas Sneakers": {"brand": "Adidas", "unit_price": 3500, "cost_price": 2500},
-        "Puma Shoes": {"brand": "Puma", "unit_price": 3000, "cost_price": 2100},
-        "Reebok Shoes": {"brand": "Reebok", "unit_price": 2800, "cost_price": 1900},
-        "Formal Shoes": {"brand": "Bata", "unit_price": 2200, "cost_price": 1500}
+        "Nike Shoes": ("Nike", 4000, 2800),
+        "Adidas Sneakers": ("Adidas", 3500, 2500),
+        "Puma Shoes": ("Puma", 3000, 2100),
+        "Reebok Shoes": ("Reebok", 2800, 1900),
+        "Formal Shoes": ("Bata", 2200, 1500)
     },
     "Home Appliances": {
-        "Washing Machine": {"brand": "LG", "unit_price": 25000, "cost_price": 21000},
-        "Refrigerator": {"brand": "Samsung", "unit_price": 30000, "cost_price": 26000},
-        "Microwave": {"brand": "IFB", "unit_price": 12000, "cost_price": 9500},
-        "Air Conditioner": {"brand": "Voltas", "unit_price": 40000, "cost_price": 35000},
-        "Mixer Grinder": {"brand": "Philips", "unit_price": 4000, "cost_price": 2800}
+        "Washing Machine": ("LG", 25000, 21000),
+        "Refrigerator": ("Samsung", 30000, 26000),
+        "Microwave": ("IFB", 12000, 9500),
+        "Air Conditioner": ("Voltas", 40000, 35000),
+        "Mixer Grinder": ("Philips", 4000, 2800)
     },
     "Medicine": {
-        "Paracetamol": {"brand": "Dolo", "unit_price": 30, "cost_price": 20},
-        "Cetirizine": {"brand": "Cipla", "unit_price": 25, "cost_price": 15},
-        "Antacid": {"brand": "Digene", "unit_price": 120, "cost_price": 90},
-        "Vitamin C": {"brand": "Limcee", "unit_price": 35, "cost_price": 25},
-        "ORS": {"brand": "Electral", "unit_price": 25, "cost_price": 18}
+        "Paracetamol": ("Dolo", 30, 20),
+        "Cetirizine": ("Cipla", 25, 15),
+        "Antacid": ("Digene", 120, 90),
+        "Vitamin C": ("Limcee", 35, 25),
+        "ORS": ("Electral", 25, 18)
     }
 }
 
 st.markdown("""
 <style>
-    /* Hide default Streamlit menu & footer for a clean website look */
-    #MainMenu {visibility: hidden;}
-    footer {visibility: hidden;}
-
-    /* Page spacing */
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 2rem;
-    }
-
-    /* Metric values should never be cut off */
-    div[data-testid="stMetricValue"] > div {
-        font-size: 1.5rem;
-        white-space: normal;
-        overflow: visible;
-        text-overflow: clip;
-    }
-
-    /* Metric labels slightly bolder */
-    div[data-testid="stMetricLabel"] p {
-        font-weight: 600;
-    }
-
-    /* Rounded buttons */
-    div.stButton > button, div.stDownloadButton > button {
-        border-radius: 8px;
-        font-weight: 600;
-        padding: 0.5rem 1.5rem;
-    }
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap');
+html, body, h1, h2, h3, p, label, button, input {font-family:'Manrope',sans-serif;}
+#MainMenu, footer {visibility:hidden;}
+.block-container {padding-top:3.5rem; max-width:1200px;}
+section[data-testid="stSidebar"] {background:#1E1B4B;}
+section[data-testid="stSidebar"] * {color:#EEF2FF;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label {width:100%; padding:.65rem .8rem; border-radius:8px;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:hover {background:#312E81;}
+section[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {background:#4F46E5; box-shadow:inset 4px 0 #F59E0B;}
+.banner {background:#1E1B4B; padding:1.4rem 2rem 1.9rem; border-radius:12px 12px 0 0;
+-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%;
+mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%;}
+.banner h1 {color:#fff; margin:0; padding:0; font-weight:800;}
+.banner p {color:#C7D2FE; margin:.2rem 0 0;}
+div[data-testid="stVerticalBlockBorderWrapper"] {background:#fff; border-radius:12px;}
+div[data-testid="stMetric"] {border-left:4px solid #F59E0B; padding-left:.8rem;}
+div[data-testid="stMetricValue"] > div {font-size:1.5rem; white-space:normal; font-weight:800;}
+div.stButton > button, div.stDownloadButton > button {background:#4F46E5; color:#fff; border:none; border-radius:8px; padding:.6rem 2rem;}
+div.stButton > button:hover, div.stDownloadButton > button:hover {background:#1E1B4B; color:#fff;}
+.receipt {max-width:420px; margin:auto; background:#fff; color:#1E1B3A; padding:1.2rem 1.5rem;
+border:1px solid #DDDCF0; border-top:6px solid #1E1B4B; font-variant-numeric:tabular-nums;}
+.receipt div {display:flex; justify-content:space-between; padding:.3rem 0;}
+.receipt .total {border-top:2px dashed #A5B4FC; margin-top:.5rem; padding-top:.7rem; font-size:1.4rem; font-weight:800;}
 </style>
+<div class="banner"><h1>🧾 BILLIFY</h1><p>Smart Billing &amp; Sales Management System</p></div>
 """, unsafe_allow_html=True)
-
-
-st.header("🧾 BILLIFY")
-st.caption("Smart Billing & Sales Management System")
 
 st.sidebar.title("🧾 BILLIFY")
 st.sidebar.caption("Smart Billing & Sales Management")
 st.sidebar.divider()
 
-menu = st.sidebar.radio(
-    "Navigation",
-    ["Dashboard", "Add Record", "View Record", "Analysis Record"]
-)
+menu = st.sidebar.radio("Navigation", ["Dashboard", "Add Record", "View Record", "Analysis Record"])
 
-st.divider()
+money = {
+    c: st.column_config.NumberColumn(format="₹%.2f")
+    for c in ["unit_price", "cost_price", "total_amount"]
+}
+
+
+def load_df():
+    df = pd.DataFrame(fetch_record(), columns=columns).sort_values("customer_id")
+    return df.drop(columns="customer_id")
+
+
+def next_order_id():
+    return max((int(r[7]) for r in fetch_record()), default=0) + 1
+
+
+def table(data):
+    st.dataframe(data, width="stretch", hide_index=True, column_config=money)
+
+
+def card(column, label, value):
+    with column, st.container(border=True):
+        st.metric(label, value)
 
 
 if menu == "Dashboard":
-
-    st.title("📊 BILLIFY DASHBOARD")
-    st.caption("Business Overview and Sales Performance")
-
-    records = fetch_record()
-    df = pd.DataFrame(records, columns=columns)
+    st.title("📊 Dashboard")
+    st.caption("Business overview and sales performance")
+    df = load_df()
 
     if df.empty:
-
         st.info("No records available. Please add some orders first.")
-
     else:
+        c = st.columns(4)
+        card(c[0], "💰 Total Revenue", f"₹{round(df['total_amount'].sum(), 2):,}")
+        card(c[1], "👥 Total Customers", len(df))
+        card(c[2], "📈 Average Sales", f"₹{round(df['total_amount'].mean(), 2):,}")
+        card(c[3], "🛒 Total Orders", len(df))
 
-        total_revenue = df["total_amount"].sum()
-        total_customers = len(df)
-        average_sales = df["total_amount"].mean()
-        total_orders = len(df)
-
-        category_sales = df.groupby("category")["total_amount"].sum()
-        top_category = category_sales.idxmax()
-
-        product_sales = df.groupby("product_name")["total_amount"].sum()
-        top_product = product_sales.idxmax()
-
-
-        st.subheader("Business Overview")
-        st.caption("Key numbers of your business at a glance")
-
-        col1, col2, col3, col4 = st.columns(4)
-
-        with col1:
-            with st.container(border=True):
-                st.metric("💰 Total Revenue", "₹" + str(round(total_revenue, 2)))
-
-        with col2:
-            with st.container(border=True):
-                st.metric("👥 Total Customers", total_customers)
-
-        with col3:
-            with st.container(border=True):
-                st.metric("📈 Average Sales", "₹" + str(round(average_sales, 2)))
-
-        with col4:
-            with st.container(border=True):
-                st.metric("🛒 Total Orders", total_orders)
-
-        st.divider()
-
-        st.subheader("Top Performing Category & Product")
-        st.caption("Best sellers based on total sales amount")
-
-        col5, col6 = st.columns(2)
-
-        with col5:
-            with st.container(border=True):
-                st.metric("🏆 Top Category", top_category)
-
-        with col6:
-            with st.container(border=True):
-                st.metric("⭐ Top Product", top_product)
-
-        st.divider()
+        c = st.columns(2)
+        card(c[0], "🏆 Top Category", df.groupby("category")["total_amount"].sum().idxmax())
+        card(c[1], "⭐ Top Product", df.groupby("product_name")["total_amount"].sum().idxmax())
 
         st.subheader("Recent Orders")
-        st.caption("Latest 5 orders placed")
-
-        records=fetch_record()
-        df=pd.DataFrame(records,columns=columns)
-
-        recent_orders = df.tail(5).iloc[::-1]
-        st.dataframe(recent_orders, use_container_width=True, hide_index=True)
-
+        table(df.tail(5).iloc[::-1])
 
 
 if menu == "Add Record":
-
-    st.title("📝 ADD NEW ORDER")
+    st.title("📝 Add New Order")
     st.caption("Fill in the details below to create a new order")
+    left, right = st.columns([3, 2], gap="large")
 
+    with left:
+        st.subheader("Customer Details")
+        with st.container(border=True):
+            customer_name = st.text_input("Customer Name", placeholder="e.g. Ansh Negi")
+            c1, c2 = st.columns(2)
 
-    st.subheader("Customer Details")
-
-    with st.container(border=True):
-
-        c1, c2, c3 = st.columns(3)
-
-        with c1:
-            customer_name = st.text_input(
-                "Customer Name",
-                placeholder="e.g. Ansh Negi"
-            )
-
-        with c2:
-            customer_city = st.selectbox(
+            customer_city = c1.selectbox(
                 "Customer City",
                 ["Chandigarh", "Mohali", "Zirakpur", "Panchkula", "Delhi", "Gurgaon"]
             )
 
-        with c3:
-            order_date = st.date_input("Order Date")
-
-    st.subheader("Product Details")
-
-    with st.container(border=True):
-
-        p1, p2 = st.columns(2)
-
-        with p1:
-            category = st.selectbox("Select Category", list(products.keys()))
-
-        with p2:
-            product_name = st.selectbox(
-                "Select Product",
-                list(products[category].keys())
+            order_date = c2.date_input(
+                "Order Date",
+                value=date.today(),
+                min_value=date.today(),
+                max_value=date.today()
             )
 
-        brand = products[category][product_name]["brand"]
-        unit_price = products[category][product_name]["unit_price"]
-        cost_price = products[category][product_name]["cost_price"]
-
-        d1, d2, d3 = st.columns(3)
-
-        with d1:
-            st.metric("Brand", brand)
-
-        with d2:
-            st.metric("Unit Price", "₹" + str(unit_price))
-
-        with d3:
-            st.metric("Cost Price", "₹" + str(cost_price))
-
-    st.subheader("Order Details")
-
-    with st.container(border=True):
-
-        o1, o2 = st.columns(2)
-
-        with o1:
-            order_id = st.number_input("Order ID", min_value=1, step=1)
-
-        with o2:
+        st.subheader("Product & Order")
+        with st.container(border=True):
+            p1, p2 = st.columns(2)
+            category = p1.selectbox("Select Category", list(catalog))
+            product_name = p2.selectbox("Select Product", list(catalog[category]))
+            brand, unit_price, cost_price = catalog[category][product_name]
             quantity = st.number_input("Quantity", min_value=1, step=1)
 
     amount = quantity * unit_price
@@ -278,201 +192,225 @@ if menu == "Add Record":
         discount = 0
 
     discount_amount = amount * discount / 100
-
     total_amount = amount - discount_amount
+    order_id = next_order_id()
 
+    with right:
+        st.subheader("Bill Summary")
 
-    st.subheader("Bill Summary")
+        if "success" in st.session_state:
+            st.success(st.session_state.pop("success"))
 
-    with st.container(border=True):
+        st.markdown(f"""
+        <div class="receipt">
+            <div><span>Order ID</span><span>#{order_id}</span></div>
+            <div><b>{product_name}</b><span>{brand}</span></div>
+            <div><span>Unit price</span><span>₹{unit_price:,}</span></div>
+            <div><span>Cost price</span><span>₹{cost_price:,}</span></div>
+            <div><span>Quantity</span><span>{quantity}</span></div>
+            <div><span>Original amount</span><span>₹{amount:,}</span></div>
+            <div><span>Discount ({discount}%)</span><span>- ₹{discount_amount:,.2f}</span></div>
+            <div class="total"><span>Total</span><span>₹{total_amount:,.2f}</span></div>
+        </div>
+        """, unsafe_allow_html=True)
 
-        b1, b2, b3, b4 = st.columns(4)
+        st.write("")
+        add = st.button("Add Order", width="stretch")
 
-        with b1:
-            st.metric("Original Amount", "₹" + str(amount))
-
-        with b2:
-            st.metric("Discount", str(discount) + "%")
-
-        with b3:
-            st.metric("Discount Amount", "₹" + str(discount_amount))
-
-        with b4:
-            st.metric("Total Amount", "₹" + str(round(total_amount, 2)))
-
-    st.write("")
-
-    if st.button("Add Order"):
-
+    if add:
         if len(customer_name.strip()) < 3 or not customer_name.replace(" ", "").isalpha():
             st.error("Please enter a valid customer name")
-
-        elif order_date > date.today():
-            st.error("Order date cannot be in the future")
-
+        elif order_date != date.today():
+            st.error("Order date must be today")
         elif quantity > 15:
             st.error("Quantity cannot be more than 15")
-
         else:
+            order_id = next_order_id()
 
-            records = fetch_record()
+            insert((
+                customer_name, customer_city, order_date, product_name,
+                category, brand, order_id, quantity, unit_price,
+                cost_price, discount, total_amount
+            ))
 
-            for i in records:
-                if i[7] == order_id:
-                    st.error("Order ID already exists!")
-                    break
-
-            else:
-
-                values = (
-                    customer_name,
-                    customer_city,
-                    order_date,
-                    product_name,
-                    category,
-                    brand,
-                    order_id,
-                    quantity,
-                    unit_price,
-                    cost_price,
-                    discount,
-                    total_amount
-                )
-
-                insert(values)
-
-                st.success("Order Added Successfully!")
-
-                records = fetch_record()
-
-                df = pd.DataFrame(records, columns=columns)
-                df.to_csv(DATA_PATH,index=False)
-
+            load_df().to_csv(DATA_PATH, index=False)
+            st.session_state["success"] = f"Order #{order_id} Added Successfully!"
+            st.rerun()
 
 
 if menu == "View Record":
-
-    st.title("📋 VIEW ORDERS")
+    st.title("📋 View Orders")
     st.caption("Complete list of all orders stored in the database")
 
-    records = fetch_record()
+    df = load_df()
 
-    df = pd.DataFrame(records, columns=columns)
+    card(st.container(), "Total Records", len(df))
+    table(df)
 
-    with st.container(border=True):
-        st.metric("Total Records", len(df))
+    st.write("")
 
-    st.subheader("All Orders")
+    if st.button("🗑️ Delete All Records", width="stretch"):
+        st.session_state["confirm_delete"] = True
 
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    if st.session_state.get("confirm_delete", False):
+        st.warning("Are you sure you want to delete all records? This action cannot be undone.")
 
-    st.subheader("Export Data")
-    st.caption("Download all orders as a CSV file")
+        col1, col2 = st.columns(2)
+
+        if col1.button("Yes, Delete All", type="primary", width="stretch"):
+            mydb = create_conn()
+            cursor = mydb.cursor()
+
+            cursor.execute("DELETE FROM orders")
+            mydb.commit()
+
+            cursor.close()
+            mydb.close()
+
+            if DATA_PATH.exists():
+                DATA_PATH.unlink()
+
+            st.session_state["confirm_delete"] = False
+            st.success("All records deleted successfully!")
+            st.rerun()
+
+        if col2.button("Cancel", width="stretch"):
+            st.session_state["confirm_delete"] = False
+            st.rerun()
+
+    st.write("")
 
     st.download_button(
-        label="⬇️ Download CSV",
-        data=df.to_csv(index=False),
-        file_name="orders.csv",
-        mime="text/csv"
+        "⬇️ Download CSV",
+        df.to_csv(index=False),
+        "orders.csv",
+        "text/csv"
     )
 
 
 if menu == "Analysis Record":
-
-    st.title("📈 SALES ANALYSIS")
+    st.title("📈 Sales Analysis")
     st.caption("Visual insights from your sales data")
 
-    records = fetch_record()
+    df = load_df()
 
-    df = pd.DataFrame(records, columns=columns)
+    if df.empty:
+        st.info("No records available. Please add some orders first.")
+        st.stop()
 
-   
+    df["total_amount"] = df["total_amount"].astype(float)
+    df["order_date"] = pd.to_datetime(df["order_date"])
 
-    st.subheader("Category-wise Sales")
-    st.caption("Total sales amount for each product category")
+    colors = ["#4F46E5", "#F59E0B", "#06B6D4", "#EC4899", "#10B981"]
 
-    with st.container(border=True):
-
-        plt.figure(figsize=(8, 4))
-
-        sns.barplot(
-            data=df,
-            x="category",
-            y="total_amount",
-            estimator="sum"
+    def show(column, title, fig):
+        fig.update_layout(
+            height=360,
+            margin=dict(l=10, r=40, t=10, b=10),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
         )
 
-        plt.title("Category-wise Total Amount")
-        plt.xlabel("Category")
-        plt.ylabel("Total Amount")
+        with column, st.container(border=True):
+            st.subheader(title)
+            st.plotly_chart(fig, width="stretch")
 
-        st.pyplot(plt)
+    left, right = st.columns(2)
 
-    
+    data = df.groupby("category", as_index=False)["total_amount"].sum()
 
-    st.subheader("City-wise Sales")
-    st.caption("Average order amount for each customer city")
+    fig = px.pie(
+        data,
+        names="category",
+        values="total_amount",
+        hole=0.65,
+        color_discrete_sequence=colors
+    )
 
-    with st.container(border=True):
+    fig.update_traces(
+        textinfo="percent",
+        hovertemplate="%{label}<br>₹%{value:,.0f}<extra></extra>"
+    )
 
-        plt.figure(figsize=(8, 4))
+    fig.add_annotation(
+        text=f"<b>₹{df['total_amount'].sum():,.0f}</b><br>Total",
+        showarrow=False,
+        font_size=16
+    )
 
-        sns.barplot(
-            data=df,
-            x="customer_city",
-            y="total_amount",
-            estimator="mean"
-        )
+    fig.update_layout(legend=dict(orientation="h"))
+    show(left, "Category-wise sales", fig)
 
-        plt.title("Customer City-wise Total Amount")
-        plt.xlabel("Customer City")
-        plt.ylabel("Total Amount")
+    data = df.groupby(
+        "customer_city",
+        as_index=False
+    )["total_amount"].mean().sort_values("total_amount")
 
-        plt.xticks(rotation=45)
+    fig = px.bar(
+        data,
+        x="total_amount",
+        y="customer_city",
+        orientation="h",
+        color_discrete_sequence=colors,
+        labels={"total_amount": "Average order (₹)", "customer_city": ""}
+    )
 
-        st.pyplot(plt)
+    fig.update_traces(
+        texttemplate="₹%{x:,.0f}",
+        textposition="outside",
+        cliponaxis=False
+    )
 
-    
+    show(right, "Average order by city", fig)
 
-    st.subheader("Order Amount Distribution")
-    st.caption("How order amounts are spread across all orders")
+    data = df.groupby("order_date", as_index=False)["total_amount"].sum()
 
-    with st.container(border=True):
+    fig = px.bar(
+        data,
+        x="order_date",
+        y="total_amount",
+        color_discrete_sequence=colors,
+        labels={"order_date": "", "total_amount": "Total sales (₹)"}
+    )
 
-        plt.figure(figsize=(8, 4))
+    fig.add_scatter(
+        x=data["order_date"],
+        y=data["total_amount"],
+        mode="lines+markers",
+        line=dict(color="#F59E0B", width=3),
+        showlegend=False,
+        hoverinfo="skip"
+    )
 
-        sns.histplot(
-            data=df,
-            x="total_amount",
-            kde=True
-        )
+    fig.update_xaxes(
+        tickformat="%d %b",
+        dtick=86400000 if len(data) < 10 else None
+    )
 
-        plt.title("Order Amount Distribution")
-        plt.xlabel("Total Amount")
-        plt.ylabel("Frequency")
+    show(st.container(), "Daily sales trend", fig)
 
-        st.pyplot(plt)
+    names = ["Up to ₹1k", "₹1k–10k", "₹10k–30k", "₹30k–60k", "Above ₹60k"]
 
-    
+    bins = pd.cut(
+        df["total_amount"],
+        [0, 1000, 10000, 30000, 60000, float("inf")],
+        labels=names
+    )
 
-    st.subheader("Daily Sales Trend")
-    st.caption("Total sales amount day by day")
+    data = bins.value_counts(sort=False).rename_axis("range").reset_index(name="orders")
 
-    daily_sales = df.groupby("order_date")["total_amount"].sum().reset_index()
+    fig = px.bar(
+        data,
+        x="range",
+        y="orders",
+        text="orders",
+        color_discrete_sequence=colors,
+        labels={"range": "", "orders": "Orders"}
+    )
 
-    with st.container(border=True):
+    fig.update_traces(
+        textposition="outside",
+        cliponaxis=False
+    )
 
-        plt.figure(figsize=(8, 4))
-
-        sns.lineplot(
-            data=daily_sales,
-            x="order_date",
-            y="total_amount",
-            marker="o"
-            )
-
-        plt.title("Daily Sales Trend")
-        plt.xlabel("Order Date")
-        plt.ylabel("Total Sales")
-        plt.xticks(rotation=45)
-        st.pyplot(plt)
+    show(st.container(), "Orders by amount range", fig)

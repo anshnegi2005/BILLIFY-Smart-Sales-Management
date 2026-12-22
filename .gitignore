@@ -1,8 +1,6 @@
+database/config.py
+data/
 __pycache__/
 *.pyc
-*.pyo
 .venv/
 venv/
-.env
-.vscode/
-.idea/
