@@ -1,66 +1,124 @@
-# BILLIFY – Smart Billing & Sales Management System
+# 🧾 BILLIFY – Smart Sales Management System
 
-BILLIFY is a **Smart Billing and Sales Management System** developed using Python, Streamlit, and MySQL. It helps manage customer orders, maintain sales records, calculate discounts, and analyze business performance through an interactive dashboard.
+BILLIFY is a Smart Sales Management System developed using Python, Streamlit, and MySQL. It helps manage customer orders, maintain sales records, calculate discounts automatically, and analyze sales information through an interactive interface.
 
-## Features
+## ✨ Features
 
-- **Dashboard:** View total revenue, total customers, average sales, and order statistics.
-- **Add Record:** Add customer details, product information, and new sales orders.
-- **Automatic Discount Calculation:** Apply discounts based on order amount.
-- **View Records:** Display and manage all stored sales records.
-- **Delete Records:** Remove all sales records when required.
-- **Download CSV:** Export sales records for offline use.
-- **Sales Analysis:** Visualize sales trends, category distribution, city-wise sales, and order amount ranges.
-- **Automatic Database Setup:** Automatically creates the MySQL database and required table.
+- **Dashboard:** View important sales information and business statistics.
+- **Sales Management:** Add and manage customer orders.
+- **Customer Details:** Store customer names, phone numbers, and city information.
+- **Product Management:** Maintain product details, categories, brands, colors, and sizes.
+- **Automatic Discount Calculation:** Apply discounts based on the total order amount.
+- **MySQL Integration:** Store and retrieve sales records using a MySQL database.
+- **Order Management:** Maintain unique order IDs and track order details.
+- **Data Export:** Maintain sales records in CSV format.
+- **Data Validation:** Validate customer information, order dates, quantities, and order details.
 
-## Technologies Used
+## 💰 Discount Rules
+
+| Order Amount | Discount |
+|---|---:|
+| Above ₹40,000 | 20% |
+| Above ₹30,000 | 10% |
+| Above ₹20,000 | 5% |
+| ₹20,000 or below | 0% |
+
+## ✅ Validations
+
+- Customer name must contain at least 3 characters.
+- Customer name should contain only alphabets and spaces.
+- Order date cannot be a future date.
+- Quantity must be between 1 and 15.
+- Order ID must be unique.
+- Required customer and product information must be provided.
+
+## 🛠️ Technologies Used
 
 - Python
 - Streamlit
 - MySQL
+- MySQL Connector
 - Pandas
-- Plotly
+- NumPy
 - Matplotlib
 - Seaborn
-- MySQL Connector
 
-## Installation & Setup
+## 📂 Project Structure
 
-### 1. Create a Project Folder
-
-Create a new folder on your computer with the name `BILLIFY`.
-
-### 2. Open Terminal
-
-Open the newly created `BILLIFY` folder in VS Code.
-
-Open the terminal inside VS Code using:
-
-```bash
-Ctrl + `
+```text
+BILLIFY-Smart-Sales-Management/
+│
+├── data/
+│   └── orders.csv
+│
+├── database/
+│   ├── config.example.py
+│   ├── config.py
+│   └── database.py
+│
+├── .gitignore
+├── app.py
+├── README.md
+└── requirements.txt
 ```
 
-Make sure your terminal is inside the `BILLIFY` folder.
+## ⚙️ Installation & Setup
 
-### 3. Clone the Repository
+### 1. Create a Folder
 
-Run the following command:
+Create a new folder on your Desktop named:
+
+```text
+BILLIFY Smart Sales Management
+```
+
+### 2. Open the Folder in VS Code
+
+Open VS Code and select:
+
+**File → Open Folder → BILLIFY Smart Sales Management**
+
+### 3. Open the Terminal
+
+In VS Code, select:
+
+**Terminal → New Terminal**
+
+### 4. Clone the Repository
 
 ```bash
 git clone https://github.com/anshnegi2005/BILLIFY-Smart-Sales-Management.git .
 ```
 
-### 4. Install Dependencies
+### 5. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### 6. Activate the Virtual Environment
+
+```bash
+venv\Scripts\activate
+```
+
+### 7. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Configure MySQL
+### 8. Configure MySQL
 
-Create a `config.py` file inside the `database` folder.
+Make sure MySQL Server is installed and running.
 
-Add your MySQL connection details:
+Create your local configuration file by copying the example file:
+
+```powershell
+Copy-Item database/config.example.py database/config.py
+```
+
+Open `database/config.py` and enter your own MySQL credentials:
 
 ```python
 CONFIG = {
@@ -72,35 +130,61 @@ CONFIG = {
 DB_NAME = "retail_db"
 ```
 
-Replace `YOUR_MYSQL_PASSWORD` with your MySQL password.
+Replace `YOUR_MYSQL_PASSWORD` with your own MySQL password.
 
-**Note:** The application automatically creates the database and required table when connected to MySQL.
-
-### 6. Run the Application
+### 9. Run the Application
 
 ```bash
 streamlit run app.py
 ```
 
-## Discount Policy
+The application uses MySQL to store and retrieve order records. Make sure your database connection details are configured correctly before running it.
 
-| Order Amount | Discount |
-|---|---:|
-| Above ₹40,000 | 20% |
-| Above ₹30,000 | 10% |
-| Above ₹20,000 | 5% |
-| ₹20,000 or below | 0% |
+## 🗄️ Database Information
 
-## Database
+BILLIFY uses MySQL for managing customer and order information.
 
-BILLIFY uses MySQL to store customer and order information. Sales records can also be exported as a CSV file for further analysis.
+**Database Name:** `retail_db`
 
-## Project Purpose
+**Orders Table:** `orders`
 
-The main objective of BILLIFY is to simplify billing operations, organize sales records, and provide meaningful business insights through data visualization.
+The orders table stores information such as:
 
----
+- Customer ID
+- Customer Name
+- Phone Number
+- Customer City
+- Order Date
+- Product Name
+- Category
+- Brand
+- Order ID
+- Quantity
+- Unit Price
+- Cost Price
+- Discount
+- Total Amount
+- Color
+- Size
 
-**Developed by [Ansh Negi](https://github.com/anshnegi2005)**
+The database setup and database operations are handled through `database/database.py`.
 
-*Smart Billing. Simple Management. Better Insights.*
+## 📄 CSV Data
+
+The project contains an `orders.csv` file inside the `data` folder for CSV-based sales records.
+
+## ⚠️ Important Notes
+
+- MySQL Server must be running before starting the application.
+- Configure your own MySQL credentials before running the project.
+- `database/config.example.py` is provided as a template.
+- Local MySQL databases and records are not automatically transferred when cloning the repository.
+
+## 👨‍💻 Author
+
+**Ansh Negi**
+
+BCA Graduate (2026) | Aspiring Data Scientist
+
+- GitHub: [anshnegi2005](https://github.com/anshnegi2005)
+- Project Repository: [BILLIFY – Smart Sales Management System](https://github.com/anshnegi2005/BILLIFY-Smart-Sales-Management)
